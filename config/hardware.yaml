@@ -1,0 +1,36 @@
+# Emil Hardware Profiles
+# Consumed ONLY by Layer 3 (Auditor) during manifest construction.
+# Never read by the Executor or any other layer.
+# Set active profile via HARDWARE_PROFILE env var in .env
+
+active: "blackwell"          # default production target
+                             # override with: HARDWARE_PROFILE=m4_air for mock runs
+
+profiles:
+  blackwell:
+    name: "Blackwell 98GB GPU"
+    gpu_vram_gb: 98
+    cuda: true
+    max_model_params_b: 70   # allow up to 70B parameter models
+    preferred_backends:
+      - "cuda"
+      - "triton"
+    reject_if:
+      - "cpu_only_inference"
+    notes: "Production machine. CUDA preferred. Full Biomni tool suite available."
+
+  m4_air:
+    name: "M4 MacBook Air"
+    gpu_vram_gb: 0           # no discrete GPU — Apple Metal only
+    cuda: false
+    max_model_params_b: 8    # reject models above 8B for local inference
+    preferred_backends:
+      - "metal"
+      - "cpu"
+    reject_if:
+      - "cuda_only"
+      - "requires_gpu"
+    notes: >
+      Dev/test machine. Used for mock runs only.
+      Auditor must filter CUDA-only tools and large models before building manifest.
+      Executor behaviour is identical — only the manifest contents differ.

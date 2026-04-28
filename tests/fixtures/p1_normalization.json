@@ -1,0 +1,8 @@
+{
+  "query": "Which normalization and batch correction methods are used in lupus single-cell RNA-seq datasets, and how are batch effects handled across patients or experiments?",
+  "query_type_expected": "methods",
+  "response_text": "Brief Summary: Standard normalization involves LogNormalize... Key Findings: BBKNN and Harmony are preferred for lupus datasets (PMID: 32747814, 35563556). Tables: | Method | PMID | Confidence | ... Conclusion: Batch correction is essential for cross-patient analysis.",
+  "images": [],
+  "pmids": ["32747814", "35563556", "36703979", "40539001"],
+  "expected_confidence_range": [0.70, 0.90]
+}

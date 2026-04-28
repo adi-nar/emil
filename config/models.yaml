@@ -1,0 +1,83 @@
+# Emil Model Routing Configuration
+# All model references in code must read from this file — no hardcoding.
+#
+# DEFAULT PROVIDER: Groq (free tier, high rate limits)
+# TO SWITCH TO GEMINI: change `provider` to "gemini" and set GEMINI_API_KEY in .env
+#   No code changes needed anywhere — all layers read this file at init.
+#
+# Groq API key:   GROQ_API_KEY in .env   → https://console.groq.com
+# Gemini API key: GEMINI_API_KEY in .env → https://aistudio.google.com/apikey
+
+provider: gemini   # swap to: gemini
+
+providers:
+  groq:
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+    models:
+      fast:   "llama-3.1-8b-instant"
+      reason: "llama-3.3-70b-versatile"
+    rate_limits:
+      fast_tokens_per_min:   20000
+      reason_tokens_per_min: 6000
+      fast_req_per_day:      14400
+      reason_req_per_day:    1000
+    notes: >
+      One full pipeline run ≈ 4-6 reason calls + 3-4 fast calls.
+      Budget: ~150-200 full runs/day on free tier.
+      No native web search grounding — Validator uses DuckDuckGo via requests.
+
+  gemini:
+    base_url: null   # uses google-generativeai SDK directly, not OpenAI-compat
+    api_key_env: "GEMINI_API_KEY"
+    models:
+      fast:   "gemini-2.5-flash-preview-04-17"
+      reason: "gemini-2.5-pro-preview-03-25"
+    rate_limits:
+      fast_req_per_day:   500
+      reason_req_per_day: 25
+    notes: >
+      One full pipeline run ≈ 8-12 Pro calls + 4-6 Flash calls.
+      Budget: ~3-4 full runs/day on free tier (Pro is the bottleneck).
+      Has native Google Search grounding — Validator can use it directly.
+
+# Layer assignments — role only, not model strings
+# The loader resolves role → model string based on active provider above.
+layers:
+  preprocessor:  fast      # structured extraction, deterministic
+  validator:     reason    # fact-checking, confidence updates
+  web_search:    fast      # grounding searches only
+  planner:       reason    # plan generation, Q&A block synthesis
+  auditor:       reason    # tool universe search, manifest construction
+  executor:      reason    # CodeAct loop
+  wiki_writer:   fast      # filing, append-only writes
+
+# Temperature overrides per layer (applied regardless of provider)
+temperatures:
+  preprocessor: 0.0   # deterministic — structured extraction
+  validator:    0.2
+  web_search:   0.0
+  planner:      0.3
+  auditor:      0.1   # consistent tool selection
+  executor:     0.2
+  wiki_writer:  0.0
+
+# Max tokens per layer call
+max_tokens:
+  preprocessor: 8192
+  validator:    8192
+  web_search:   4096
+  planner:      8192
+  auditor:      8192
+  executor:     8192
+  wiki_writer:  4096
+
+# Fallback model roles if primary rate-limited
+# Same role → provider swap logic applies
+fallback:
+  groq:
+    fast:   "gemma2-9b-it"
+    reason: "mixtral-8x7b-32768"
+  gemini:
+    fast:   "gemini-2.5-flash-preview-04-17"   # no fallback below Flash
+    reason: "gemini-2.5-flash-preview-04-17"   # degrade Pro → Flash if quota hit
